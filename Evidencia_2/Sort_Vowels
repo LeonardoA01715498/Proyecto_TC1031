@@ -1,0 +1,96 @@
+#include <array>
+#include <string>
+#include <vector>
+
+class Solution {
+private:
+    static bool isVowel(char c) {
+        return c == 'a' || c == 'e' || c == 'i' || c == 'o' || c == 'u';
+    }
+
+    static bool comesBefore(char a, char b,
+                            const std::array<int, 256>& freq,
+                            const std::array<int, 256>& firstPos) {
+        unsigned char ua = static_cast<unsigned char>(a);
+        unsigned char ub = static_cast<unsigned char>(b);
+        if (freq[ua] != freq[ub]) {
+            return freq[ua] > freq[ub];
+        }
+        return firstPos[ua] < firstPos[ub];
+    }
+
+    static void merge(std::vector<char>& arr, std::vector<char>& temp,
+                      int left, int mid, int right,
+                      const std::array<int, 256>& freq,
+                      const std::array<int, 256>& firstPos) {
+        int i = left;
+        int j = mid + 1;
+        int k = left;
+
+        while (i <= mid && j <= right) {
+            if (comesBefore(arr[i], arr[j], freq, firstPos)) {
+                temp[k++] = arr[i++];
+            } else {
+                temp[k++] = arr[j++];
+            }
+        }
+
+        while (i <= mid) {
+            temp[k++] = arr[i++];
+        }
+
+        while (j <= right) {
+            temp[k++] = arr[j++];
+        }
+
+        for (int idx = left; idx <= right; ++idx) {
+            arr[idx] = temp[idx];
+        }
+    }
+
+    static void mergeSort(std::vector<char>& arr, std::vector<char>& temp,
+                          int left, int right,
+                          const std::array<int, 256>& freq,
+                          const std::array<int, 256>& firstPos) {
+        if (left >= right) {
+            return;
+        }
+        int mid = left + (right - left) / 2;
+        mergeSort(arr, temp, left, mid, freq, firstPos);
+        mergeSort(arr, temp, mid + 1, right, freq, firstPos);
+        merge(arr, temp, left, mid, right, freq, firstPos);
+    }
+
+public:
+    std::string sortVowels(std::string s) {
+        std::array<int, 256> freq{};
+        std::array<int, 256> firstPos{};
+        firstPos.fill(-1);
+
+        std::vector<char> vowels;
+        std::vector<int> vowelIndices;
+
+        for (int i = 0; i < static_cast<int>(s.size()); ++i) {
+            unsigned char ch = static_cast<unsigned char>(s[i]);
+            if (isVowel(s[i])) {
+                if (firstPos[ch] == -1) {
+                    firstPos[ch] = i;
+                }
+                freq[ch]++;
+                vowels.push_back(s[i]);
+                vowelIndices.push_back(i);
+            }
+        }
+
+        if (!vowels.empty()) {
+            std::vector<char> temp(vowels.size());
+            mergeSort(vowels, temp, 0, static_cast<int>(vowels.size()) - 1, freq, firstPos);
+        }
+
+        for (size_t i = 0; i < vowelIndices.size(); ++i) {
+            s[vowelIndices[i]] = vowels[i];
+        }
+
+        return s;
+    }
+};
